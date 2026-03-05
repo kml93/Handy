@@ -12,6 +12,41 @@ impl EnigoState {
             .map_err(|e| format!("Failed to initialize Enigo: {}", e))?;
         Ok(Self(Mutex::new(enigo)))
     }
+
+    /// Types text by comparing current and new text, sending backspaces only for changed parts.
+    pub fn type_with_diff(&self, current_text: &str, new_text: &str) -> Result<(), String> {
+        let mut enigo = self
+            .0
+            .lock()
+            .map_err(|e| format!("Failed to lock Enigo: {}", e))?;
+
+        // Find common prefix length
+        let common_prefix_len = current_text
+            .chars()
+            .zip(new_text.chars())
+            .take_while(|(a, b)| a == b)
+            .count();
+
+        let current_chars_count = current_text.chars().count();
+        let backspaces = current_chars_count - common_prefix_len;
+
+        // Send Backspaces for the characters that need to be replaced
+        for _ in 0..backspaces {
+            enigo
+                .key(Key::Backspace, enigo::Direction::Click)
+                .map_err(|e| format!("Failed to send Backspace: {}", e))?;
+        }
+
+        // Type the remaining suffix of new_text
+        let new_suffix: String = new_text.chars().skip(common_prefix_len).collect();
+        if !new_suffix.is_empty() {
+            enigo
+                .text(&new_suffix)
+                .map_err(|e| format!("Failed to type suffix: {}", e))?;
+        }
+
+        Ok(())
+    }
 }
 
 /// Get the current mouse cursor position using the managed Enigo instance.

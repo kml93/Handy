@@ -12,6 +12,7 @@ pub struct WhisperSegment {
     pub text: String,
     pub start: f32,
     pub end: f32,
+    pub is_final: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -30,6 +31,7 @@ impl WhisperLiveClient {
         let url = "ws://127.0.0.1:9090";
 
         tokio::spawn(async move {
+            let mut last_text = String::new();
             loop {
                 info!("Tentative de connexion à Whisper Live sur {}", url);
                 match connect_async(url).await {
@@ -49,6 +51,27 @@ impl WhisperLiveClient {
                                         Ok(Message::Text(text)) => {
                                             if let Ok(response) = serde_json::from_str::<WhisperResponse>(&text) {
                                                 debug!("Transcription reçue: {:?}", response);
+
+                                                // Concaténation des segments pour le texte complet
+                                                let new_text = response.segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("");
+                                                let is_final = response.segments.last().and_then(|s| s.is_final).unwrap_or(false);
+
+                                                if let Some(enigo_state) = app_handle.try_state::<crate::input::EnigoState>() {
+                                                    if let Err(e) = enigo_state.type_with_diff(&last_text, &new_text) {
+                                                        error!("Erreur lors de l'injection RealtimeDiff: {}", e);
+                                                    }
+                                                }
+
+                                                if is_final {
+                                                    last_text = String::new();
+                                                    // Simulation d'un espace après un segment final pour la fluidité
+                                                    if let Some(enigo_state) = app_handle.try_state::<crate::input::EnigoState>() {
+                                                        let _ = enigo_state.type_with_diff("", " ");
+                                                    }
+                                                } else {
+                                                    last_text = new_text;
+                                                }
+
                                                 let _ = app_handle.emit("whisper-live-transcription", response);
                                             }
                                         }
