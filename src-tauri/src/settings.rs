@@ -365,6 +365,16 @@ pub struct AppSettings {
     pub use_whisper_live_engine: bool,
     #[serde(default)]
     pub whisper_live_path: String,
+    #[serde(default = "default_whisper_live_backend")]
+    pub whisper_live_backend: String,
+    #[serde(default = "default_whisper_live_model")]
+    pub whisper_live_model: String,
+    #[serde(default = "default_whisper_live_threads")]
+    pub whisper_live_threads: u32,
+    #[serde(default = "default_whisper_live_cache_path")]
+    pub whisper_live_cache_path: String,
+    #[serde(default)]
+    pub whisper_live_language: Option<String>,
 }
 
 fn default_model() -> String {
@@ -571,6 +581,24 @@ fn default_post_process_prompts() -> Vec<LLMPrompt> {
     }]
 }
 
+fn default_whisper_live_backend() -> String {
+    "openvino".to_string()
+}
+
+fn default_whisper_live_model() -> String {
+    "OpenVINO/whisper-medium-int8-ov".to_string()
+}
+
+fn default_whisper_live_threads() -> u32 {
+    20
+}
+
+fn default_whisper_live_cache_path() -> String {
+    dirs::home_dir()
+        .map(|h| h.join(".config/cache/whisper-live/").to_string_lossy().to_string())
+        .unwrap_or_else(|| "".to_string())
+}
+
 fn default_typing_tool() -> TypingTool {
     TypingTool::Auto
 }
@@ -731,6 +759,11 @@ pub fn get_default_settings() -> AppSettings {
         external_script_path: None,
         use_whisper_live_engine: false,
         whisper_live_path: String::new(),
+        whisper_live_backend: default_whisper_live_backend(),
+        whisper_live_model: default_whisper_live_model(),
+        whisper_live_threads: default_whisper_live_threads(),
+        whisper_live_cache_path: default_whisper_live_cache_path(),
+        whisper_live_language: None,
     }
 }
 

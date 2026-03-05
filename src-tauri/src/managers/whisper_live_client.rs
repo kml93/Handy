@@ -5,9 +5,10 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
+use crate::settings::get_settings;
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WhisperSegment {
     pub text: String,
     pub start: f32,
@@ -15,7 +16,7 @@ pub struct WhisperSegment {
     pub is_final: Option<bool>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WhisperResponse {
     pub uid: String,
     pub segments: Vec<WhisperSegment>,
@@ -43,13 +44,16 @@ impl WhisperLiveClient {
                     Ok((mut ws_stream, _)) => {
                         info!("Connecté à Whisper Live. Envoi du handshake...");
 
-                        // ÉTAPE 2 : Handshake initial
+                        let settings = get_settings(&app_handle);
+                        let language = settings.whisper_live_language.unwrap_or_else(|| "None".to_string());
+
+                        // ÉTAPE 2 : Handshake initial dynamique
                         let handshake = serde_json::json!({
                             "uid": "handy-uuid",
-                            "language": "fr",
+                            "language": if language == "None" { serde_json::Value::Null } else { serde_json::Value::String(language) },
                             "task": "transcribe",
                             "use_vad": true,
-                            "model": "small"
+                            "model": settings.whisper_live_model
                         });
 
                         if let Err(e) = ws_stream.send(Message::Text(handshake.to_string().into())).await {

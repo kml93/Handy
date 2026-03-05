@@ -644,6 +644,9 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<(), String> {
                 .ok_or("External script path is not configured")?;
             paste_via_external_script(&text, script_path)?;
         }
+        PasteMethod::RealtimeDiff => {
+            info!("PasteMethod::RealtimeDiff selected - engine handles typing incrementally");
+        }
     }
 
     if should_send_auto_submit(settings.auto_submit, paste_method) {

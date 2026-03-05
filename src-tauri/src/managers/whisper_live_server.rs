@@ -34,8 +34,24 @@ impl WhisperLiveServer {
 
         info!("Démarrage du serveur WhisperLive dans : {:?}", whisper_path);
 
+        let mut args = vec![
+            "run".to_string(),
+            "run_server.py".to_string(),
+            "--port".to_string(),
+            "9090".to_string(),
+            "--backend".to_string(),
+            settings.whisper_live_backend,
+            "--cpu_threads".to_string(),
+            settings.whisper_live_threads.to_string(),
+        ];
+
+        if !settings.whisper_live_cache_path.is_empty() {
+            args.push("--cache_path".to_string());
+            args.push(settings.whisper_live_cache_path);
+        }
+
         let child = Command::new("uv")
-            .args(["run", "run_server.py", "--port", "9090"])
+            .args(args)
             .current_dir(whisper_path)
             .stdout(Stdio::null()) // On évite de polluer les logs globaux sauf si nécessaire
             .stderr(Stdio::piped())
