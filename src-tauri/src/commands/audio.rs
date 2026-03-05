@@ -196,6 +196,24 @@ pub fn get_clamshell_microphone(app: AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 #[specta::specta]
+pub fn toggle_system_mute() -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::process::Command;
+        Command::new("pactl")
+            .args(["set-source-mute", "@DEFAULT_SOURCE@", "toggle"])
+            .spawn()
+            .map_err(|e| format!("Erreur lors du mute DBus: {}", e))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err("Mute système via pactl uniquement disponible sur Linux".to_string())
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn is_recording(app: AppHandle) -> bool {
     let audio_manager = app.state::<Arc<AudioRecordingManager>>();
     audio_manager.is_recording()
