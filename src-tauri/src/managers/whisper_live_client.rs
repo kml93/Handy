@@ -21,13 +21,18 @@ pub struct WhisperResponse {
     pub segments: Vec<WhisperSegment>,
 }
 
+pub enum WhisperMessage {
+    Audio(Vec<f32>),
+    Stop,
+}
+
 pub struct WhisperLiveClient {
-    tx: mpsc::Sender<Vec<u8>>,
+    tx: mpsc::Sender<WhisperMessage>,
 }
 
 impl WhisperLiveClient {
     pub fn new(app_handle: AppHandle) -> Self {
-        let (tx, mut rx) = mpsc::channel::<Vec<u8>>(100);
+        let (tx, mut rx) = mpsc::channel::<WhisperMessage>(100);
         let url = "ws://127.0.0.1:9090";
 
         tokio::spawn(async move {
@@ -36,19 +41,60 @@ impl WhisperLiveClient {
                 info!("Tentative de connexion à Whisper Live sur {}", url);
                 match connect_async(url).await {
                     Ok((mut ws_stream, _)) => {
-                        info!("Connecté à Whisper Live");
+                        info!("Connecté à Whisper Live. Envoi du handshake...");
+
+                        // ÉTAPE 2 : Handshake initial
+                        let handshake = serde_json::json!({
+                            "uid": "handy-uuid",
+                            "language": "fr",
+                            "task": "transcribe",
+                            "use_vad": true,
+                            "model": "small"
+                        });
+
+                        if let Err(e) = ws_stream.send(Message::Text(handshake.to_string().into())).await {
+                            error!("Erreur d'envoi du handshake: {}", e);
+                            continue;
+                        }
+
+                        let mut server_ready = false;
 
                         loop {
                             tokio::select! {
-                                Some(audio_data) = rx.recv() => {
-                                    if let Err(e) = ws_stream.send(Message::Binary(audio_data)).await {
-                                        error!("Erreur d'envoi audio WebSocket: {}", e);
-                                        break;
+                                Some(whisper_msg) = rx.recv() => {
+                                    match whisper_msg {
+                                        WhisperMessage::Audio(audio_data) => {
+                                            if !server_ready {
+                                                continue; // On ignore l'audio tant que le serveur n'est pas prêt
+                                            }
+
+                                            // ÉTAPE 2 : Conversion f32 -> bytes (LE)
+                                            let binary_data: Vec<u8> = audio_data
+                                                .iter()
+                                                .flat_map(|&f| f.to_le_bytes())
+                                                .collect();
+
+                                            if let Err(e) = ws_stream.send(Message::Binary(binary_data.into())).await {
+                                                error!("Erreur d'envoi audio WebSocket: {}", e);
+                                                break;
+                                            }
+                                        }
+                                        WhisperMessage::Stop => {
+                                            let _ = ws_stream.send(Message::Text("END_OF_AUDIO".into())).await;
+                                            info!("Signal END_OF_AUDIO envoyé");
+                                        }
                                     }
                                 }
                                 Some(msg) = ws_stream.next() => {
                                     match msg {
                                         Ok(Message::Text(text)) => {
+                                            // ÉTAPE 2 : Attente du signal READY
+                                            if text.contains("SERVER_READY") {
+                                                info!("Serveur WhisperLive prêt à recevoir l'audio");
+                                                server_ready = true;
+                                                continue;
+                                            }
+
                                             if let Ok(response) = serde_json::from_str::<WhisperResponse>(&text) {
                                                 debug!("Transcription reçue: {:?}", response);
 
@@ -64,7 +110,6 @@ impl WhisperLiveClient {
 
                                                 if is_final {
                                                     last_text = String::new();
-                                                    // Simulation d'un espace après un segment final pour la fluidité
                                                     if let Some(enigo_state) = app_handle.try_state::<crate::input::EnigoState>() {
                                                         let _ = enigo_state.type_with_diff("", " ");
                                                     }
@@ -100,7 +145,11 @@ impl WhisperLiveClient {
         Self { tx }
     }
 
-    pub async fn send_audio(&self, pcm_data: Vec<u8>) -> Result<()> {
-        self.tx.send(pcm_data).await.context("Échec d'envoi dans le channel MPSC")
+    pub async fn send_audio(&self, audio_data: Vec<f32>) -> Result<()> {
+        self.tx.send(WhisperMessage::Audio(audio_data)).await.context("Échec d'envoi dans le channel MPSC")
+    }
+
+    pub async fn stop(&self) -> Result<()> {
+        self.tx.send(WhisperMessage::Stop).await.context("Échec d'envoi Stop dans le channel MPSC")
     }
 }

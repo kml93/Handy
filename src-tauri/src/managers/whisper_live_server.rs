@@ -30,12 +30,12 @@ impl WhisperLiveServer {
         }
 
         let whisper_path = resolve_whisper_live_path(&settings.whisper_live_path)
-            .ok_or_else(|| "Impossible de trouver le répertoire WhisperLive avec server_wrapper.py".to_string())?;
+            .ok_or_else(|| "Impossible de trouver le répertoire WhisperLive avec run_server.py".to_string())?;
 
         info!("Démarrage du serveur WhisperLive dans : {:?}", whisper_path);
 
         let child = Command::new("uv")
-            .args(["run", "server_wrapper.py"])
+            .args(["run", "run_server.py", "--port", "9090"])
             .current_dir(whisper_path)
             .stdout(Stdio::null()) // On évite de polluer les logs globaux sauf si nécessaire
             .stderr(Stdio::piped())

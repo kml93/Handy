@@ -64,6 +64,6 @@ pub fn resolve_whisper_live_path(user_settings_path: &str) -> Option<PathBuf> {
 }
 
 fn is_valid_whisper_live_path(path: &PathBuf) -> bool {
-    // A valid WhisperLive path should be a directory containing the `server_wrapper.py`
-    path.is_dir() && path.join("server_wrapper.py").is_file()
+    // A valid WhisperLive path should be a directory containing the `run_server.py`
+    path.is_dir() && path.join("run_server.py").is_file()
 }
