@@ -498,6 +498,54 @@ pub fn change_whisper_live_path_setting(app: AppHandle, value: String) -> Result
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_whisper_live_backend_setting(app: AppHandle, value: String) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.whisper_live_backend = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_whisper_live_model_setting(app: AppHandle, value: String) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.whisper_live_model = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_whisper_live_threads_setting(app: AppHandle, value: u32) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.whisper_live_threads = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_whisper_live_cache_path_setting(app: AppHandle, value: String) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.whisper_live_cache_path = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_whisper_live_language_setting(
+    app: AppHandle,
+    value: Option<String>,
+) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.whisper_live_language = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     settings.audio_feedback = enabled;

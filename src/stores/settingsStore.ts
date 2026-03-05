@@ -135,6 +135,20 @@ const settingUpdaters: {
     commands.changeExperimentalEnabledSetting(value as boolean),
   show_tray_icon: (value) =>
     commands.changeShowTrayIconSetting(value as boolean),
+  use_whisper_live_engine: (value) =>
+    commands.changeUseWhisperLiveEngineSetting(value as boolean),
+  whisper_live_path: (value) =>
+    commands.changeWhisperLivePathSetting(value as string),
+  whisper_live_backend: (value) =>
+    commands.changeWhisperLiveBackendSetting(value as string),
+  whisper_live_model: (value) =>
+    commands.changeWhisperLiveModelSetting(value as string),
+  whisper_live_threads: (value) =>
+    commands.changeWhisperLiveThreadsSetting(value as number),
+  whisper_live_cache_path: (value) =>
+    commands.changeWhisperLiveCachePathSetting(value as string),
+  whisper_live_language: (value) =>
+    commands.changeWhisperLiveLanguageSetting(value as string | null),
 };
 
 export const useSettingsStore = create<SettingsStore>()(
