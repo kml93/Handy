@@ -135,6 +135,7 @@ pub enum PasteMethod {
     ShiftInsert,
     CtrlShiftV,
     ExternalScript,
+    RealtimeDiff,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
@@ -360,6 +361,10 @@ pub struct AppSettings {
     #[serde(default = "default_typing_tool")]
     pub typing_tool: TypingTool,
     pub external_script_path: Option<String>,
+    #[serde(default)]
+    pub use_whisper_live_engine: bool,
+    #[serde(default)]
+    pub whisper_live_path: String,
 }
 
 fn default_model() -> String {
@@ -724,6 +729,8 @@ pub fn get_default_settings() -> AppSettings {
         paste_delay_ms: default_paste_delay_ms(),
         typing_tool: default_typing_tool(),
         external_script_path: None,
+        use_whisper_live_engine: false,
+        whisper_live_path: String::new(),
     }
 }
 

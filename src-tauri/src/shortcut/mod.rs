@@ -480,6 +480,24 @@ pub fn change_ptt_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_use_whisper_live_engine_setting(app: AppHandle, value: bool) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.use_whisper_live_engine = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_whisper_live_path_setting(app: AppHandle, value: String) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.whisper_live_path = value;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn change_audio_feedback_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     settings.audio_feedback = enabled;
