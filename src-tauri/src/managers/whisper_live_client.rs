@@ -1,6 +1,6 @@
 use anyhow::{Result, Context};
 use futures_util::{SinkExt, StreamExt};
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::mpsc;
@@ -11,15 +11,20 @@ use crate::settings::get_settings;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WhisperSegment {
     pub text: String,
-    pub start: f32,
-    pub end: f32,
-    pub is_final: Option<bool>,
+    pub start: String,
+    pub end: String,
+    pub completed: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WhisperResponse {
     pub uid: String,
+    #[serde(default)]
     pub segments: Vec<WhisperSegment>,
+    #[serde(default)]
+    pub status: Option<String>,
+    #[serde(default)]
+    pub message: Option<String>,
 }
 
 pub enum WhisperMessage {
@@ -36,7 +41,7 @@ impl WhisperLiveClient {
         let (tx, mut rx) = mpsc::channel::<WhisperMessage>(100);
         let url = "ws://127.0.0.1:9090";
 
-        tokio::spawn(async move {
+        tauri::async_runtime::spawn(async move {
             let mut last_text = String::new();
             loop {
                 info!("Tentative de connexion à Whisper Live sur {}", url);
@@ -92,6 +97,8 @@ impl WhisperLiveClient {
                                 Some(msg) = ws_stream.next() => {
                                     match msg {
                                         Ok(Message::Text(text)) => {
+                                            debug!("Message texte reçu de Whisper Live: {}", text);
+
                                             // ÉTAPE 2 : Attente du signal READY
                                             if text.contains("SERVER_READY") {
                                                 info!("Serveur WhisperLive prêt à recevoir l'audio");
@@ -99,33 +106,55 @@ impl WhisperLiveClient {
                                                 continue;
                                             }
 
-                                            if let Ok(response) = serde_json::from_str::<WhisperResponse>(&text) {
-                                                debug!("Transcription reçue: {:?}", response);
-
-                                                // Concaténation des segments pour le texte complet
-                                                let new_text = response.segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("");
-                                                let is_final = response.segments.last().and_then(|s| s.is_final).unwrap_or(false);
-
-                                                if let Some(enigo_state) = app_handle.try_state::<crate::input::EnigoState>() {
-                                                    if let Err(e) = enigo_state.type_with_diff(&last_text, &new_text) {
-                                                        error!("Erreur lors de l'injection RealtimeDiff: {}", e);
+                                            match serde_json::from_str::<WhisperResponse>(&text) {
+                                                Ok(response) => {
+                                                    if let Some(status) = &response.status {
+                                                        if status == "WAIT" {
+                                                            warn!("Serveur Whisper Live plein. Message: {:?}", response.message);
+                                                            break;
+                                                        }
+                                                        if status == "ERROR" {
+                                                            error!("Erreur du serveur Whisper Live: {:?}", response.message);
+                                                            break;
+                                                        }
                                                     }
-                                                }
 
-                                                if is_final {
-                                                    last_text = String::new();
+                                                    if response.segments.is_empty() {
+                                                        continue;
+                                                    }
+
+                                                    debug!("Transcription reçue: {:?}", response);
+
+                                                    // Concaténation des segments pour le texte complet
+                                                    let new_text = response.segments.iter().map(|s| s.text.as_str()).collect::<Vec<_>>().join("");
+                                                    let is_final = response.segments.last().map(|s| s.completed).unwrap_or(false);
+
                                                     if let Some(enigo_state) = app_handle.try_state::<crate::input::EnigoState>() {
-                                                        let _ = enigo_state.type_with_diff("", " ");
+                                                        if let Err(e) = enigo_state.type_with_diff(&last_text, &new_text) {
+                                                            error!("Erreur lors de l'injection RealtimeDiff: {}", e);
+                                                        }
                                                     }
-                                                } else {
-                                                    last_text = new_text;
-                                                }
 
-                                                let _ = app_handle.emit("whisper-live-transcription", response);
+                                                    if is_final {
+                                                        last_text = String::new();
+                                                        if let Some(enigo_state) = app_handle.try_state::<crate::input::EnigoState>() {
+                                                            let _ = enigo_state.type_with_diff("", " ");
+                                                        }
+                                                    } else {
+                                                        last_text = new_text;
+                                                    }
+
+                                                    let _ = app_handle.emit("whisper-live-transcription", response);
+                                                }
+                                                Err(e) => {
+                                                    if !text.contains("SERVER_READY") && !text.contains("status") {
+                                                        warn!("Échec du parsing du message Whisper: {}. Erreur: {}", text, e);
+                                                    }
+                                                }
                                             }
                                         }
-                                        Ok(Message::Close(_)) => {
-                                            info!("Connexion Whisper Live fermée");
+                                        Ok(Message::Close(frame)) => {
+                                            info!("Connexion Whisper Live fermée par le serveur: {:?}", frame);
                                             break;
                                         }
                                         Err(e) => {

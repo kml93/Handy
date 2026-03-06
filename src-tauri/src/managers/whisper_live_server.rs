@@ -53,8 +53,8 @@ impl WhisperLiveServer {
         let child = Command::new("uv")
             .args(args)
             .current_dir(whisper_path)
-            .stdout(Stdio::null()) // On évite de polluer les logs globaux sauf si nécessaire
-            .stderr(Stdio::piped())
+            .stdout(Stdio::inherit())
+            .stderr(Stdio::inherit())
             .spawn()
             .map_err(|e| format!("Échec du lancement de uv : {}", e))?;
 

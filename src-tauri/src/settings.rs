@@ -586,7 +586,7 @@ fn default_whisper_live_backend() -> String {
 }
 
 fn default_whisper_live_model() -> String {
-    "OpenVINO/whisper-medium-int8-ov".to_string()
+    "OpenVINO/whisper-large-v3-int8-ov".to_string()
 }
 
 fn default_whisper_live_threads() -> u32 {
@@ -667,7 +667,7 @@ pub fn get_default_settings() -> AppSettings {
     #[cfg(target_os = "macos")]
     let default_shortcut = "option+space";
     #[cfg(target_os = "linux")]
-    let default_shortcut = "ctrl+space";
+    let default_shortcut = "super+shift+z";
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let default_shortcut = "alt+space";
 

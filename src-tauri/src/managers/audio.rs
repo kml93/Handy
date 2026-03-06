@@ -1,3 +1,4 @@
+use crate::managers::whisper_live_client::WhisperLiveClient;
 use crate::audio_toolkit::{list_input_devices, vad::SmoothedVad, AudioRecorder, SileroVad};
 use crate::helpers::clamshell;
 use crate::settings::{get_settings, AppSettings};
@@ -122,6 +123,8 @@ fn create_audio_recorder(
         .map_err(|e| anyhow::anyhow!("Failed to create SileroVad: {}", e))?;
     let smoothed_vad = SmoothedVad::new(Box::new(silero), 15, 15, 2);
 
+    let app_handle_clone = app_handle.clone();
+
     // Recorder with VAD plus a spectrum-level callback that forwards updates to
     // the frontend.
     let recorder = AudioRecorder::new()
@@ -131,6 +134,20 @@ fn create_audio_recorder(
             let app_handle = app_handle.clone();
             move |levels| {
                 utils::emit_levels(&app_handle, &levels);
+            }
+        })
+        .with_data_callback({
+            let app_handle = app_handle_clone;
+            move |samples| {
+                let settings = get_settings(&app_handle);
+                if settings.use_whisper_live_engine {
+                    if let Some(client_state) = app_handle.try_state::<Arc<WhisperLiveClient>>() {
+                        let client = client_state.inner().clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = client.send_audio(samples).await;
+                        });
+                    }
+                }
             }
         });
 

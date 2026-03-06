@@ -1,6 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { Select } from "../../ui/Select";
+import { Input } from "../../ui/Input";
+import { SettingContainer } from "../../ui/SettingContainer";
 import {
   Settings2,
   Cpu,
@@ -19,120 +22,84 @@ export const WhisperLiveSettings: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Backend Selector */}
-      <div className="flex items-center justify-between p-4 border rounded-lg bg-card">
-        <div className="flex items-center gap-3">
-          <Settings2 className="w-5 h-5 text-muted-foreground" />
-          <div>
-            <p className="font-medium">{t("settings.whisper_live.backend.title", "Backend Engine")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.whisper_live.backend.description", "Optimized engine for your hardware")}
-            </p>
-          </div>
-        </div>
-        <select
+      <SettingContainer
+        icon={<Settings2 className="w-5 h-5 text-logo-primary" />}
+        label={t("settings.whisper_live.backend.title", "Backend Engine")}
+        description={t("settings.whisper_live.backend.description", "Optimized engine for your hardware")}
+      >
+        <Select
           value={settings.whisper_live_backend}
-          onChange={(e) => updateSetting("whisper_live_backend", e.target.value)}
-          className="bg-background border rounded px-3 py-1 text-sm focus:ring-2 focus:ring-primary"
-        >
-          <option value="openvino">OpenVINO (Recommended)</option>
-          <option value="faster_whisper">Faster-Whisper</option>
-          <option value="tensorrt">TensorRT</option>
-        </select>
-      </div>
+          onValueChange={(val) => updateSetting("whisper_live_backend", val)}
+          options={[
+            { value: "openvino", label: "OpenVINO (Recommended)" },
+            { value: "faster_whisper", label: "Faster-Whisper" },
+            { value: "tensorrt", label: "TensorRT" },
+          ]}
+        />
+      </SettingContainer>
 
       {/* Model Name */}
-      <div className="flex items-center justify-between p-4 border rounded-lg bg-card text-card-foreground">
-        <div className="flex items-center gap-3">
-          <Database className="w-5 h-5 text-muted-foreground" />
-          <div>
-            <p className="font-medium">{t("settings.whisper_live.model.title", "Inference Model")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.whisper_live.model.description", "Exact path or name of the model")}
-            </p>
-          </div>
-        </div>
-        <input
-          type="text"
+      <SettingContainer
+        icon={<Database className="w-5 h-5 text-logo-primary" />}
+        label={t("settings.whisper_live.model.title", "Inference Model")}
+        description={t("settings.whisper_live.model.description", "Exact path or name of the model")}
+      >
+        <Input
           value={settings.whisper_live_model}
-          onChange={(e) => updateSetting("whisper_live_model", e.target.value)}
-          className="bg-background border rounded px-3 py-1 text-sm w-64 focus:ring-2 focus:ring-primary"
+          onChange={(val) => updateSetting("whisper_live_model", val)}
           placeholder="OpenVINO/whisper-medium-int8-ov"
+          className="w-64"
         />
-      </div>
+      </SettingContainer>
 
       {/* CPU Threads */}
-      <div className="flex items-center justify-between p-4 border rounded-lg bg-card">
-        <div className="flex items-center gap-3">
-          <Cpu className="w-5 h-5 text-muted-foreground" />
-          <div>
-            <p className="font-medium">{t("settings.whisper_live.threads.title", "CPU Threads")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.whisper_live.threads.description", "Number of threads for inference")}
-            </p>
-          </div>
-        </div>
-        <input
+      <SettingContainer
+        icon={<Cpu className="w-5 h-5 text-logo-primary" />}
+        label={t("settings.whisper_live.threads.title", "CPU Threads")}
+        description={t("settings.whisper_live.threads.description", "Number of threads for inference")}
+      >
+        <Input
           type="number"
-          min="1"
-          max="64"
-          value={settings.whisper_live_threads}
-          onChange={(e) => updateSetting("whisper_live_threads", parseInt(e.target.value))}
-          className="bg-background border rounded px-3 py-1 text-sm w-20 focus:ring-2 focus:ring-primary"
+          value={settings.whisper_live_threads.toString()}
+          onChange={(val) => updateSetting("whisper_live_threads", parseInt(val) || 1)}
+          className="w-24"
         />
-      </div>
+      </SettingContainer>
 
       {/* Language Selector */}
-      <div className="flex items-center justify-between p-4 border rounded-lg bg-card">
-        <div className="flex items-center gap-3">
-          <Languages className="w-5 h-5 text-muted-foreground" />
-          <div>
-            <p className="font-medium space-x-2">
-              <span>{t("settings.whisper_live.language.title", "Language Override")}</span>
-              {settings.whisper_live_language === null && (
-                <span className="text-xs bg-muted px-2 py-0.5 rounded text-muted-foreground italic">Auto</span>
-              )}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.whisper_live.language.description", "Force a specific language or leave empty for auto")}
-            </p>
-          </div>
-        </div>
-        <select
+      <SettingContainer
+        icon={<Languages className="w-5 h-5 text-logo-primary" />}
+        label={t("settings.whisper_live.language.title", "Language Override")}
+        description={t("settings.whisper_live.language.description", "Force a specific language or leave empty for auto")}
+      >
+        <Select
           value={settings.whisper_live_language || ""}
-          onChange={(e) => updateSetting("whisper_live_language", e.target.value === "" ? null : e.target.value)}
-          className="bg-background border rounded px-3 py-1 text-sm focus:ring-2 focus:ring-primary"
-        >
-          <option value="">Auto (None)</option>
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-          <option value="es">Español</option>
-          <option value="de">Deutsch</option>
-        </select>
-      </div>
+          onValueChange={(val) => updateSetting("whisper_live_language", val === "" ? null : val)}
+          options={[
+            { value: "", label: "Auto (None)" },
+            { value: "fr", label: "Français" },
+            { value: "en", label: "English" },
+            { value: "es", label: "Español" },
+            { value: "de", label: "Deutsch" },
+          ]}
+        />
+      </SettingContainer>
 
       {/* Cache Path */}
-      <div className="p-4 border rounded-lg bg-card">
-        <div className="flex items-center gap-3 mb-3">
-          <FolderSearch className="w-5 h-5 text-muted-foreground" />
-          <div>
-            <p className="font-medium">{t("settings.whisper_live.cache.title", "Local Cache Path")}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("settings.whisper_live.cache.description", "Where WhisperLive stores its weights")}
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={settings.whisper_live_cache_path}
-            onChange={(e) => updateSetting("whisper_live_cache_path", e.target.value)}
-            className="flex-1 bg-background border rounded px-3 py-1 text-xs font-mono focus:ring-2 focus:ring-primary"
-          />
-        </div>
-      </div>
+      <SettingContainer
+        icon={<FolderSearch className="w-5 h-5 text-logo-primary" />}
+        label={t("settings.whisper_live.cache.title", "Local Cache Path")}
+        description={t("settings.whisper_live.cache.description", "Where WhisperLive stores its weights")}
+      >
+        <Input
+          value={settings.whisper_live_cache_path}
+          onChange={(val) => updateSetting("whisper_live_cache_path", val)}
+          className="w-full font-mono text-xs"
+        />
+      </SettingContainer>
 
-      <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg text-xs text-muted-foreground">
-        <ExternalLink className="w-4 h-4 mt-0.5" />
+      <div className="flex items-start gap-2 p-3 text-xs italic border rounded-lg bg-logo-primary/5 border-logo-primary/10 text-text/60">
+        <ExternalLink className="w-4 h-4 mt-0.5 text-logo-primary" />
         <p>
           Ces paramètres s'appliquent lors du redémarrage du moteur Whisper-Live.
           Assurez-vous que le chemin configuré contient `run_server.py`.

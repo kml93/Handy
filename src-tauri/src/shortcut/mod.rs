@@ -478,12 +478,29 @@ pub fn change_ptt_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     Ok(())
 }
 
+use std::sync::Arc;
+use crate::managers::whisper_live_server::WhisperLiveServer;
+
 #[tauri::command]
 #[specta::specta]
-pub fn change_use_whisper_live_engine_setting(app: AppHandle, value: bool) -> Result<(), String> {
+pub async fn change_use_whisper_live_engine_setting(
+    app: AppHandle,
+    value: bool,
+) -> Result<(), String> {
     let mut settings = get_settings(&app);
     settings.use_whisper_live_engine = value;
     settings::write_settings(&app, settings);
+
+    // Démarrage ou arrêt immédiat du serveur
+    let server = app.state::<Arc<WhisperLiveServer>>();
+    if value {
+        info!("Activation du moteur Whisper-Live...");
+        server.start(&app).await?;
+    } else {
+        info!("Désactivation du moteur Whisper-Live...");
+        let _ = server.stop().await;
+    }
+
     Ok(())
 }
 

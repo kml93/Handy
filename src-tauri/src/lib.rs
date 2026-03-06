@@ -32,6 +32,7 @@ use managers::transcription::TranscriptionManager;
 use signal_hook::consts::{SIGUSR1, SIGUSR2};
 #[cfg(unix)]
 use signal_hook::iterator::Signals;
+use log::{info, error};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 use tauri::image::Image;
@@ -122,12 +123,29 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     );
     let history_manager =
         Arc::new(HistoryManager::new(app_handle).expect("Failed to initialize history manager"));
+    let whisper_server = Arc::new(managers::whisper_live_server::WhisperLiveServer::new());
+    let whisper_client = Arc::new(managers::whisper_live_client::WhisperLiveClient::new(app_handle.clone()));
 
     // Add managers to Tauri's managed state
     app_handle.manage(recording_manager.clone());
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
+    app_handle.manage(whisper_server.clone());
+    app_handle.manage(whisper_client.clone());
+
+    // Start Whisper-Live server if enabled in settings
+    let settings = get_settings(app_handle);
+    if settings.use_whisper_live_engine {
+        let app_clone = app_handle.clone();
+        let server_clone = whisper_server.clone();
+        tauri::async_runtime::spawn(async move {
+            info!("Démarrage automatique du serveur Whisper-Live au lancement...");
+            if let Err(e) = server_clone.start(&app_clone).await {
+                error!("Erreur au démarrage auto du serveur Whisper-Live: {}", e);
+            }
+        });
+    }
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command

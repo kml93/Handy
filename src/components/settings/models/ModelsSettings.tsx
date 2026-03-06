@@ -5,6 +5,8 @@ import { ChevronDown, Globe } from "lucide-react";
 import type { ModelCardStatus } from "@/components/onboarding";
 import { ModelCard } from "@/components/onboarding";
 import { useModelStore } from "@/stores/modelStore";
+import { useSettingsStore } from "@/stores/settingsStore";
+import { WhisperLiveSettings } from "./WhisperLiveSettings";
 import { LANGUAGES } from "@/lib/constants/languages.ts";
 import type { ModelInfo } from "@/bindings";
 
@@ -73,6 +75,8 @@ export const ModelsSettings: React.FC = () => {
     }
     return LANGUAGES.find((lang) => lang.value === languageFilter)?.label || "";
   }, [languageFilter, t]);
+
+  const { settings } = useSettingsStore();
 
   const getModelStatus = (modelId: string): ModelCardStatus => {
     if (modelId in extractingModels) {
@@ -211,6 +215,17 @@ export const ModelsSettings: React.FC = () => {
           {t("settings.models.description")}
         </p>
       </div>
+
+      {settings?.use_whisper_live_engine && (
+        <div className="mb-8 p-1 border-b pb-8">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-logo-primary mb-4 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-logo-primary animate-pulse" />
+            Configuraton Whisper-Live
+          </h2>
+          <WhisperLiveSettings />
+        </div>
+      )}
+
       {filteredModels.length > 0 ? (
         <div className="space-y-6">
           {/* Downloaded Models Section — header always visible so filter stays accessible */}
